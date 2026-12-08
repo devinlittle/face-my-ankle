@@ -2,6 +2,7 @@
 /target/
 node_modules/
 .apk_cache/
+.direnv
 
 # OS Specific
 .DS_STORE
