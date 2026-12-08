@@ -3,6 +3,7 @@
 node_modules/
 .apk_cache/
 .direnv
+result
 
 # OS Specific
 .DS_STORE

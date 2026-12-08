@@ -63,6 +63,9 @@
         };
       };
 
+      packages.aarch64-linux.ankle-installer =
+        self.nixosConfigurations.ankle-installer.config.system.build.sdImage;
+
       devShells = forAllDevSystems (
         system:
         let
@@ -76,13 +79,11 @@
           default = pkgs.mkShell {
             nativeBuildInputs = with pkgs; [
               pkg-config
-              clang
-              mold
+              protobuf
+              bun
             ];
 
             buildInputs = with pkgs; [
-              bun
-              protobuf
               rustToolchain
               openssl
             ];
@@ -94,7 +95,5 @@
         }
       );
 
-      packages.aarch64-linux.ankle-installer =
-        self.nixosConfigurations.ankle-installer.config.system.build.sdImage;
     };
 }
