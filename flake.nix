@@ -110,7 +110,7 @@
             }
           ))
           {
-            packages.aarch64-linux.ankle-installer =
+            aarch64-linux.ankle-installer =
               self.nixosConfigurations.ankle-installer.config.system.build.sdImage;
           };
 
