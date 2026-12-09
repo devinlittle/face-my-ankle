@@ -5,6 +5,9 @@ node_modules/
 .direnv
 result
 
+#Backup stuff
+*.bak
+
 # OS Specific
 .DS_STORE
 

@@ -15,7 +15,8 @@ export default defineConfig({
         {
           buildOptions: {
             compile: {
-              target: (process.env.TARGET ?? 'bun-linux-arm64-musl') as Bun.Build.CompileTarget,
+              // bun-linux-arm64 is the glibc version
+              target: (process.env.TARGET ?? 'bun-linux-arm64') as Bun.Build.CompileTarget,
               outfile: 'achilles-ui',
             },
             minify: true,

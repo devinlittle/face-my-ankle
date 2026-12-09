@@ -1,33 +1,34 @@
 {
   inputs = {
-    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
 
-    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
+    crane.url = "github:ipetkov/crane";
+
+    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/develop";
 
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixos-raspberrypi/nixpkgs";
     };
 
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
   };
 
   outputs =
     {
       self,
-      nixpkgs-stable,
       nixpkgs-unstable,
       nixos-raspberrypi,
       rust-overlay,
+      crane,
       disko,
       ...
     }@inputs:
     let
-      # Architectures you develop ON (your Mac/VM, WSL, desktop)
       devSystems = [
         "x86_64-linux"
         "aarch64-linux"
@@ -35,11 +36,97 @@
       forAllDevSystems = nixpkgs-unstable.lib.genAttrs devSystems;
     in
     {
+
+      overlays.default =
+        final: prev:
+        let
+          unstablePkgs = import nixpkgs-unstable {
+            localSystem = final.stdenv.buildPlatform.system;
+            crossSystem = final.stdenv.hostPlatform.system;
+            overlays = [ rust-overlay.overlays.default ];
+          };
+
+          rustToolchain = unstablePkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
+
+          customCraneLib = (crane.mkLib unstablePkgs).overrideToolchain rustToolchain;
+
+          craneLib = customCraneLib.appendCrateRegistries [
+            (customCraneLib.registryFromSparse {
+              indexUrl = "https://git.home.devinlittle.net/api/packages/devin/cargo/";
+              configSha256 = "sha256-BwPtgRANLKfZA2VMFphQixtWeMRtSvJDzQWNvVIhrlQ=";
+            })
+          ];
+
+          workspaceSrc = unstablePkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = unstablePkgs.lib.fileset.unions [
+              (craneLib.fileset.commonCargoSources ./.)
+              ./.cargo
+              ./apps/achilles-api/migrations
+              ./apps/achilles-api/.sqlx
+            ];
+          };
+
+          commonArgs = {
+            src = workspaceSrc;
+            strictDeps = true;
+            nativeBuildInputs = [
+              unstablePkgs.pkg-config
+              unstablePkgs.protobuf
+            ];
+            buildInputs = [ unstablePkgs.openssl ];
+          };
+
+          cargoArtifacts = craneLib.buildDepsOnly (
+            commonArgs
+            // {
+              pname = "face-my-ankle-deps";
+            }
+          );
+
+        in
+        {
+          ankle = unstablePkgs.callPackage ./apps/ankle {
+            inherit craneLib commonArgs cargoArtifacts;
+          };
+          achilles-api = unstablePkgs.callPackage ./apps/achilles-api {
+            inherit craneLib commonArgs cargoArtifacts;
+          };
+          achilles-ui = unstablePkgs.callPackage ./apps/achilles-ui { };
+        };
+
+      packages =
+        nixpkgs-unstable.lib.recursiveUpdate
+          (forAllDevSystems (
+            system:
+            let
+              pkgs = import nixpkgs-unstable {
+                inherit system;
+                overlays = [ self.overlays.default ];
+              };
+            in
+            {
+              inherit (pkgs) ankle achilles-api achilles-ui;
+            }
+          ))
+          {
+            packages.aarch64-linux.ankle-installer =
+              self.nixosConfigurations.ankle-installer.config.system.build.sdImage;
+          };
+
       nixosConfigurations = {
-        ankle = nixpkgs-stable.lib.nixosSystem {
+        ankle = nixos-raspberrypi.lib.nixosSystem {
           system = "aarch64-linux";
           modules = [
-            #            nixos-raspberrypi.nixosModules.raspberry-pi-02.base
+            # TODO: replilcate system from before
+            #       - figure out disk partitioning
+            #
+            nixos-raspberrypi.nixosModules.raspberry-pi-02.base
+
+            {
+              nixos-raspberrypi.overlays = [ self.overlays.default ];
+            }
+
             #            nixos-raspberrypi.nixosModules.raspberry-pi-02.bluetooth
             #            disko.nixosModules.disko
             #            ./disko.nix
@@ -57,14 +144,14 @@
                 "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAd9VYvW87VL9rQpJBH+nETFHYKFt/tkcsO48N6vasNS openpgp:0xC4CC9852"
               ];
 
+              # TODO: add wireless networking stuff so i can ssh to the installer instance remotely
+              networking.hostName = "ankle-installer";
+
               system.stateVersion = "26.11";
             })
           ];
         };
       };
-
-      packages.aarch64-linux.ankle-installer =
-        self.nixosConfigurations.ankle-installer.config.system.build.sdImage;
 
       devShells = forAllDevSystems (
         system:
@@ -79,8 +166,10 @@
           default = pkgs.mkShell {
             nativeBuildInputs = with pkgs; [
               pkg-config
+              sqlx-cli
               protobuf
               bun
+              just
             ];
 
             buildInputs = with pkgs; [

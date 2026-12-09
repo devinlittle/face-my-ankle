@@ -1,7 +1,6 @@
 mod api "apps/achilles-api"
 mod ui "apps/achilles-ui"
 mod ankle "apps/ankle"
-mod os "os"
 
 [private]
 default: help
@@ -9,6 +8,16 @@ default: help
 # Shows this help message
 help:
   @just --list
+
+build-installer:
+  time nix build .#ankle-installer
+
+rebuild ip="":
+    time nixos-rebuild switch \
+    --flake .#ankle \
+    --target-host nived@{{ip}} \
+    --sudo \
+    --ask-sudo-password
 
 # Runs a check up
 doctor proj="":
