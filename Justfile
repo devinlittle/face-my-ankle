@@ -15,7 +15,7 @@ build-installer:
 rebuild ip="":
     time nixos-rebuild switch \
     --flake .#ankle \
-    --target-host nived@{{ip}} \
+    --target-host root@{{ip}} \
     --sudo \
     --ask-sudo-password
 

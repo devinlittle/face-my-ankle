@@ -25,9 +25,8 @@
       nixos-raspberrypi,
       rust-overlay,
       crane,
-      disko,
       ...
-    }@inputs:
+    }:
     let
       devSystems = [
         "x86_64-linux"
@@ -117,35 +116,44 @@
       nixosConfigurations = {
         ankle = nixos-raspberrypi.lib.nixosSystem {
           system = "aarch64-linux";
+          specialArgs = { inherit self nixos-raspberrypi; };
           modules = [
-            # TODO: replilcate system from before
-            #       - figure out disk partitioning
-            #
             nixos-raspberrypi.nixosModules.raspberry-pi-02.base
 
             {
-              nixos-raspberrypi.overlays = [ self.overlays.default ];
+              nixpkgs.overlays = [ self.overlays.default ];
             }
 
-            #            nixos-raspberrypi.nixosModules.raspberry-pi-02.bluetooth
-            #            disko.nixosModules.disko
-            #            ./disko.nix
-            #./configuration.nix
+            ./os
           ];
         };
 
         ankle-installer = nixos-raspberrypi.lib.nixosSystem {
-          specialArgs = inputs;
+          specialArgs = { inherit self nixos-raspberrypi; };
           modules = [
             "${nixos-raspberrypi}/modules/installer/sd-card/sd-image-raspberrypi.nix"
             nixos-raspberrypi.nixosModules.raspberry-pi-02.base
             ({ pkgs, ... }: {
-              users.users.root.openssh.authorizedKeys.keys = [
-                "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAd9VYvW87VL9rQpJBH+nETFHYKFt/tkcsO48N6vasNS openpgp:0xC4CC9852"
-              ];
+              networking.hostName = "";
 
-              # TODO: add wireless networking stuff so i can ssh to the installer instance remotely
-              networking.hostName = "ankle-installer";
+              networking.networkmanager = {
+                enable = true;
+              };
+
+              users.users.root = {
+                initialPassword = "password";
+                openssh.authorizedKeys.keys = [
+                  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAd9VYvW87VL9rQpJBH+nETFHYKFt/tkcsO48N6vasNS openpgp:0xC4CC9852"
+                ];
+
+              };
+              services.openssh = {
+                enable = true;
+                settings = {
+                  PasswordAuthentication = true;
+                  PermitRootLogin = "yes";
+                };
+              };
 
               system.stateVersion = "26.11";
             })
