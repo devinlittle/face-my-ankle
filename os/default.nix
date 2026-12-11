@@ -10,16 +10,6 @@
     ./hardware-configuration.nix
   ];
 
-  /*
-    fileSystems."/boot/firmware".options = lib.mkForce [
-      "noatime"
-      "noauto"
-      "x-systemd.automount"
-      "x-systemd.idle-timeout=1min"
-    ];
-    fileSystems."/".options = [ "noatime" ];
-  */
-
   # Temp for capture card
   boot.kernelParams = [
     "video=HDMI-A-1:1920x1080M@60D"
