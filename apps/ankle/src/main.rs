@@ -5,7 +5,7 @@ use tokio::{
     signal,
     sync::{broadcast, watch},
 };
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, Registry};
+use tracing_subscriber::{EnvFilter, Registry, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::secrets::SECRETS;
 
@@ -37,13 +37,12 @@ async fn main() -> Result<()> {
     let (status_tx, status_rx) = broadcast::channel::<StatusMessage>(8);
     let (facereq_tx, _facereq_rx) = broadcast::channel::<Event>(8);
 
-    let _ = tokio::spawn(status::maintain_connection(status_tx, shutdown_rx.clone())).await;
-    let _ = tokio::spawn(face::maintain_connection(
+    tokio::spawn(status::maintain_connection(status_tx, shutdown_rx.clone()));
+    tokio::spawn(face::maintain_connection(
         status_rx.resubscribe(),
         facereq_tx,
         shutdown_rx.clone(),
-    ))
-    .await;
+    ));
 
     signal::ctrl_c().await?;
     let _ = shutdown_tx.send(true);

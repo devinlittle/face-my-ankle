@@ -7,6 +7,9 @@
 
     services.achilles-api = {
       description = "achilles-api service";
+      before = [
+        "ankle.service"
+      ];
       after = [
         "network.target"
         "dbus.service"

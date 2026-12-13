@@ -2,7 +2,7 @@
 //! how the ankle should adapt to changes in the environment
 //! also logic on reading the socket
 
-use common::StatusMessage;
+use common::{StatusMessage, StatusPayload::IntStatus};
 use std::time::Duration;
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
@@ -10,7 +10,7 @@ use tokio::{
     sync::{broadcast, watch},
     time::sleep,
 };
-use tracing::{debug, error, info};
+use tracing::{debug, error, info, trace};
 
 pub async fn maintain_connection(
     status_tx: broadcast::Sender<StatusMessage>,
@@ -57,7 +57,6 @@ async fn handle_connection(
                         match read {
                             Some(msg) => {
                                 let status: StatusMessage = serde_json::from_str(msg.trim()).unwrap_or_default();
-                                debug!("Status Object {status_tx:?}");
                                 let _ = status_tx.send(status);
 
                             }

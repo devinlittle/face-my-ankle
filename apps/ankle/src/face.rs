@@ -10,8 +10,8 @@ use tokio::{
     time::sleep,
 };
 use tokio_stream::empty;
-use tonic::{Request, metadata::MetadataValue};
-use tracing::{debug, error, info};
+use tonic::{Request, metadata::MetadataValue, transport::Endpoint};
+use tracing::{debug, error, info, warn};
 
 use crate::secrets::SECRETS;
 use ankle_face_protocol::ankleface::{Event, ankle_face_client::AnkleFaceClient, event::Payload};
@@ -31,16 +31,16 @@ pub async fn maintain_connection(
                         match status.payload {
                             IntStatus { status, ip } => {
                                 drop(ip); // = i hate u ip
-                                info!("Got Interface Status: {:?}", status);
+                                debug!("Got Interface Status: {:?}", status);
                                 if status == DeviceStatus::Connected {
                                     if connection_task.is_none() {
                                         let handle = tokio::spawn(handle_connection(facereq_tx.clone(), shutdown_rx.clone()));
                                         connection_task = Some(handle);
                                     } else if matches!(status,
-                                    DeviceStatus::Disconnecting |
-                                    DeviceStatus::Disconnected |
-                                    DeviceStatus::Failed |
-                                    DeviceStatus::Unrecognized(_))
+                                        DeviceStatus::Disconnecting |
+                                        DeviceStatus::Disconnected |
+                                        DeviceStatus::Failed |
+                                        DeviceStatus::Unrecognized(_))
                                 && let Some(task) = connection_task.take() {
                                         task.abort();
                                     }
@@ -65,12 +65,12 @@ async fn handle_connection(
     loop {
         {
             info!("Connecting to `face`");
-            let Ok(mut client) = AnkleFaceClient::connect(SECRETS.face_endpoint.clone()).await
-            else {
-                continue;
-            };
 
-            let outbound = empty::<Event>();
+            let endpoint = tonic::transport::Endpoint::from_shared(SECRETS.face_endpoint.clone())?
+                .origin(SECRETS.face_endpoint.parse()?);
+            let mut client = AnkleFaceClient::connect(endpoint).await?;
+
+            let outbound = tokio_stream::iter([Event::default()]);
             let mut request = Request::new(outbound);
 
             let Ok(auth_value) = MetadataValue::try_from(format!("Basic {}", SECRETS.bone_to_pick))
@@ -80,8 +80,14 @@ async fn handle_connection(
 
             request.metadata_mut().insert("authorization", auth_value);
 
-            let Ok(response) = client.connect_face(request).await else {
-                continue;
+            let response = match client.connect_face(request).await {
+                Ok(resp) => {
+                    // TODO: report client status to achilles
+                    resp
+                }
+                Err(_) => {
+                    continue;
+                }
             };
 
             info!("Succesfully connected to the `face`");
@@ -89,7 +95,6 @@ async fn handle_connection(
             let mut inbound = response.into_inner();
 
             while let Some(event) = inbound.message().await? {
-                info!("received event: {event:?}");
                 match event.payload {
                     Some(payload) => match payload {
                         Payload::BlinkLed(led) => {
@@ -101,9 +106,9 @@ async fn handle_connection(
                     }
                 }
             }
-        }
 
-        info!("Disconnected from `face`, reconnecting in 1s");
-        sleep(Duration::from_secs(1)).await;
+            info!("Disconnected from `face`, reconnecting in 1s");
+            sleep(Duration::from_secs(1)).await;
+        }
     }
 }

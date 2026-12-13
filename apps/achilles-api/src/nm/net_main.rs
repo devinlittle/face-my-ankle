@@ -217,6 +217,21 @@ pub async fn spawn_active_connection_worker(app_state: Arc<AppState>) -> Result<
             }
             Err(_) => {
                 error!("Failed To Get Device Status");
+
+                let _ = app_state
+                    .device_status
+                    .send(crate::structs::net::DeviceStatus {
+                        status: DeviceStatus::Unrecognized(0),
+                        ip: None,
+                    });
+
+                let _ = app_state.status_socket.send(StatusMessage {
+                    sender: common::People::HelloItsMeAchillesOwchMyHeal,
+                    payload: StatusPayload::IntStatus {
+                        status: DeviceStatus::Unrecognized(0),
+                        ip: None,
+                    },
+                });
             }
         };
 

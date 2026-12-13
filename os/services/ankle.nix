@@ -15,7 +15,7 @@
       wantedBy = [ "multi-user.target" ];
 
       environment = {
-        FACE_ENDPOINT = "https://api.devinlittle.net/ankleface.v1.AnkleFace";
+        FACE_ENDPOINT = "https://api.devinlittle.net";
         LOG_DIR = "/var/log/ankle";
         RUST_LOG = "info";
       };
