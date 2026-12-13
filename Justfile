@@ -17,7 +17,8 @@ rebuild ip="":
     --flake .#ankle \
     --target-host root@{{ip}} \
     --sudo \
-    --ask-sudo-password
+    --ask-sudo-password \
+    --impure
 
 # Runs a check up
 doctor proj="":

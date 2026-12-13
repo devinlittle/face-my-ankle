@@ -23,7 +23,7 @@
         LOG_DIR = "/var/log/achilles";
         HASH_SECRET = "HDSAHDSAHDHSADHSAH";
         JWT_SECRET = "DSHGJALDHUSADHUSWAYUEDW&Y*";
-        RUST_LOG = "trace";
+        RUST_LOG = "info";
       };
 
       serviceConfig = {

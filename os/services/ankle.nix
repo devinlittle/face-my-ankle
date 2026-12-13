@@ -15,10 +15,9 @@
       wantedBy = [ "multi-user.target" ];
 
       environment = {
-        FACE_ENDPOINT = "https://api.devinlittle.net/face/ankleface.v1.AnkleFace";
-        BONE_TO_PICK = "THIS_IS_A_SHARED_SECRET";
+        FACE_ENDPOINT = "https://api.devinlittle.net/ankleface.v1.AnkleFace";
         LOG_DIR = "/var/log/ankle";
-        RUST_LOG = "trace";
+        RUST_LOG = "info";
       };
 
       serviceConfig = {
