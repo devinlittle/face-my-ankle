@@ -76,20 +76,13 @@
             buildInputs = [ unstablePkgs.openssl ];
           };
 
-          cargoArtifacts = craneLib.buildDepsOnly (
-            commonArgs
-            // {
-              pname = "face-my-ankle-deps";
-            }
-          );
-
         in
         {
           ankle = unstablePkgs.callPackage ./apps/ankle {
-            inherit craneLib commonArgs cargoArtifacts;
+            inherit craneLib commonArgs;
           };
           achilles-api = unstablePkgs.callPackage ./apps/achilles-api {
-            inherit craneLib commonArgs cargoArtifacts;
+            inherit craneLib commonArgs;
           };
           achilles-ui = unstablePkgs.callPackage ./apps/achilles-ui { };
         };

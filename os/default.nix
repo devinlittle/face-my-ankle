@@ -5,6 +5,7 @@
     ./configtxt.nix
     ./networking
     ./services
+    ./secrets
     ./user.nix
 
     ./hardware-configuration.nix
@@ -29,5 +30,5 @@
     ];
   };
 
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }
